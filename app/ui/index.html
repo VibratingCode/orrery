@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Orrery — Planet Generator</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<svg class="defs" width="0" height="0" aria-hidden="true">
+  <defs>
+    <filter id="goo">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="14" result="blur" />
+      <feColorMatrix in="blur" mode="matrix"
+        values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo" />
+      <feBlend in="SourceGraphic" in2="goo" />
+    </filter>
+    <linearGradient id="orbGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#bfe9ff"/>
+      <stop offset="45%" stop-color="#a98bff"/>
+      <stop offset="100%" stop-color="#2cd3e1"/>
+    </linearGradient>
+  </defs>
+</svg>
+
+<div class="goo-field" aria-hidden="true">
+  <span class="blob b1"></span><span class="blob b2"></span>
+  <span class="blob b3"></span><span class="blob b4"></span>
+</div>
+<div class="grain" aria-hidden="true"></div>
+
+<div class="titlebar">
+  <div class="traffic">
+    <span class="dot dot-close" id="btnClose" title="Quit"></span>
+    <span class="dot dot-min" id="btnMin" title="Minimize"></span>
+    <span class="dot dot-full" id="btnFull" title="Toggle fullscreen"></span>
+    <span class="dot dot-restart" id="btnRestart" title="Restart"></span>
+  </div>
+  <div class="titlebar-label">Orrery</div>
+  <div class="titlebar-spacer"></div>
+  <button type="button" class="chip-link" id="btnExports">show exports</button>
+</div>
+
+<div class="shell">
+  <div class="topbar">
+    <div class="hero">
+      <svg class="hero-icon" viewBox="0 0 48 48" aria-hidden="true">
+        <ellipse cx="24" cy="24" rx="21" ry="7.5" fill="none" stroke="url(#orbGrad)" stroke-width="1.6" opacity=".55"
+                 transform="rotate(-20 24 24)"/>
+        <circle cx="24" cy="24" r="11" fill="url(#orbGrad)"/>
+        <path d="M13.6 20.5a11 11 0 0 0 20.8 7" fill="#0b1024" opacity=".28"/>
+        <circle cx="41" cy="17" r="2.6" fill="#ffd166"/>
+      </svg>
+      <div class="hero-text">
+        <h1 class="chrome-title">Orrery</h1>
+        <p class="subtitle" id="subtitle">Ready</p>
+        <div class="scan-progress" id="genProgress"><div class="scan-progress-bar" id="genProgressBar"></div></div>
+      </div>
+
+      <div class="hero-actions">
+        <div class="select-wrap">
+          <select class="glass-select" id="detail" title="Texture resolution">
+            <option value="512">Low · 512</option>
+            <option value="1024" selected>Medium · 1024</option>
+            <option value="2048">High · 2048</option>
+            <option value="4096">Ultra · 4096</option>
+          </select>
+          <svg class="select-caret" viewBox="0 0 10 7" fill="currentColor"><path d="M0 0h10L5 7z"/></svg>
+        </div>
+        <button class="icon-btn" id="btnRandom" title="New random seed (R)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor"/>
+            <circle cx="15.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.4" fill="currentColor"/>
+          </svg>
+          <span>New</span>
+        </button>
+        <button class="icon-btn" id="btnExport" title="Export what is on screen as a PNG">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 20h16"/>
+          </svg>
+          <span>PNG</span>
+        </button>
+        <button class="icon-btn" id="btnMaps" title="Export the full texture set for use in a game engine">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="13" rx="2"/>
+            <path d="M3 9h18M9 4v13"/><path d="M7 21h10"/>
+          </svg>
+          <span>Maps</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="body">
+    <aside class="rail" id="presetRail"></aside>
+
+    <div class="stage">
+      <canvas id="view"></canvas>
+      <canvas id="mapView" style="display:none"></canvas>
+      <input type="file" id="bgFile" accept="image/*" style="display:none">
+      <div class="stage-hud">
+        <button class="hud-btn" id="btnSystem" title="Orbital system view (Y)">System</button>
+        <button class="hud-btn" id="btnMap" title="Flat Robinson map (M)">Map</button>
+        <button class="hud-btn" id="btnSpin" title="Pause / resume rotation">Pause</button>
+        <button class="hud-btn" id="btnReset" title="Reset camera">Recenter</button>
+      </div>
+      <div class="stage-badge">
+        <span>seed</span>
+        <input class="seed-input" id="seedInput" spellcheck="false" title="Type a seed and press Enter">
+        <span class="badge-sep">·</span>
+        <span id="dimLabel">—</span>
+      </div>
+      <div class="probe-tip" id="probeTip" aria-hidden="true"></div>
+      <div class="map-tools" id="mapTools">
+        <button class="hud-btn" id="btnMapPan" title="Pan and select (V)">Pan</button>
+        <button class="hud-btn" id="btnMapPlace" title="Place a marker (P)">Place</button>
+        <button class="hud-btn" id="btnMapClaim" title="Claim territory (C)">Claim</button>
+        <div class="map-kinds" id="mapKinds"></div>
+        <div class="map-kinds" id="mapClaim"></div>
+      </div>
+      <div class="marker-editor" id="markerEditor"></div>
+    </div>
+
+    <aside class="side">
+      <div class="side-body" id="sideBody"></div>
+    </aside>
+  </div>
+
+  <div class="statusbar">
+    <span class="status-dot" id="statusDot"></span>
+    <span class="status-text" id="statusText">Ready</span>
+    <span class="status-hint">drag / WASD / arrows orbit · scroll or +− zoom · space pause · R new seed · ⌘Z undo · M map · Y system</span>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="noise.js"></script>
+<script src="presets.js"></script>
+<script src="generate.js"></script>
+<script src="bake.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

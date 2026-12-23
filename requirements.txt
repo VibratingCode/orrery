@@ -1,0 +1,6 @@
+# Orrery - verified against these on macOS, 2026-08-30.
+# Left unpinned so the install also works on other Python versions.
+pywebview
+pyobjc-framework-Cocoa
+pyobjc-framework-WebKit
+pyobjc-framework-Quartz
